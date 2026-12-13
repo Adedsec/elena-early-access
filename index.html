@@ -156,6 +156,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-fa);font-size
 .signup input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .signup .fine{font-size:13px;line-height:20px;color:var(--text-muted);margin:0}
 .signup .btn{inline-size:100%}
+.signup .btn .busy{display:none;align-items:center;gap:10px}
+.signup .btn[aria-busy="true"] .idle{display:none}
+.signup .btn[aria-busy="true"] .busy{display:inline-flex}
+.signup .btn[aria-busy="true"]{cursor:progress;opacity:.85}
+.spin{inline-size:18px;block-size:18px;border-radius:50%;border:2.5px solid currentColor;border-block-start-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation-duration:2.4s}}
 </style>
 <section class="signup" id="early-access">
   <div class="wrap">
@@ -177,7 +184,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-fa);font-size
         <div class="f"><label class="l" for="name"><span class="fa">نام و نام خانوادگی</span><span class="en">Your name</span></label><input id="name" name="name" type="text" autocomplete="name"></div>
         <div class="f"><label class="l" for="email"><span class="fa">ایمیل</span><span class="en">Email</span></label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
         <div class="f"><label class="l" for="phone"><span class="fa">شمارهٔ تماس (اختیاری)</span><span class="en">Phone number (optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+98 912 000 0000"></div>
-        <button type="submit" class="btn btn--accent"><span class="fa">ثبت درخواست</span><span class="en">Reserve my spot</span></button>
+        <button type="submit" class="btn btn--accent"><span class="idle"><span class="fa">ثبت درخواست</span><span class="en">Reserve my spot</span></span><span class="busy"><span class="spin" aria-hidden="true"></span><span class="fa">در حال ثبت…</span><span class="en">Sending…</span></span></button>
         <p class="fine"><span class="fa">ثبت‌نام رایگان است. تنها دربارهٔ دسترسی زودهنگام اِلنا با شما تماس می‌گیریم.</span><span class="en">It's free. We'll only contact you about Elena early access.</span></p>
       </form>
     </div>
@@ -228,11 +235,17 @@ document.getElementById('l-en').addEventListener('change',function(){set('en')})
     d.append('name',f.name.value.trim()); d.append('email',f.email.value.trim());
     d.append('phone',f.phone.value.trim());
     d.append('language',lang); d.append('lang',lang);
-    var b=f.querySelector('button[type=submit]'); b.disabled=true;
+    var b=f.querySelector('button[type=submit]');
+    if(b.getAttribute('aria-busy')==='true')return;
+    b.disabled=true; b.setAttribute('aria-busy','true');
+    Array.prototype.forEach.call(f.querySelectorAll('input'),function(n){n.readOnly=true;});
     fetch(ENDPOINT,{method:'POST',mode:'no-cors',body:d}).then(function(){
       Array.prototype.forEach.call(f.querySelectorAll('.f,button,.fine'),function(n){n.hidden=true;n.style.display='none';});
       done.hidden=false;
-    }).catch(function(){err.hidden=false;b.disabled=false;});
+    }).catch(function(){
+      err.hidden=false; b.disabled=false; b.removeAttribute('aria-busy');
+      Array.prototype.forEach.call(f.querySelectorAll('input'),function(n){n.readOnly=false;});
+    });
   });
 })();
 </script>
